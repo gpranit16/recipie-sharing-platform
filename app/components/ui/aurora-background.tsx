@@ -1,83 +1,109 @@
 "use client";
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 
-// Lightweight particle generator (CSS only) using a handful of spans.
-const PARTICLE_COUNT = 18;
+// Galaxy-inspired animated stars (deterministic for SSR)
+const STAR_COUNT = 80;
+const NEBULA_COUNT = 6;
 
-function BokehParticles() {
-  // Hydration-safe deterministic particle positions (no Math.random on server vs client)
-  const particles = useMemo(() => {
-    return Array.from({ length: PARTICLE_COUNT }).map((_, i) => {
-      // Simple deterministic pseudo-random style based solely on index
-      const size = 50 + (i * 37) % 120; // 50..169
-      const x = (i * 53) % 100; // 0..99 (% viewport width)
-      const y = (i * 79) % 100; // 0..99 (% viewport height)
-      const delay = ((i * 19) % 80) / 10; // 0..7.9 seconds
-      const duration = 16 + ((i * 29) % 12); // 16..27 seconds
-      return { size, x, y, delay, duration, key: i };
+function StarField() {
+  const stars = useMemo(() => {
+    return Array.from({ length: STAR_COUNT }).map((_, i) => {
+      const size = 1 + ((i * 17) % 3); // 1-3px stars
+      const x = (i * 71) % 100;
+      const y = (i * 97) % 100;
+      const delay = ((i * 23) % 100) / 10;
+      const duration = 2 + ((i * 31) % 4); // 2-5s twinkle
+      const opacity = 0.3 + ((i * 13) % 7) / 10; // 0.3-0.9
+      return { size, x, y, delay, duration, opacity, key: i };
     });
   }, []);
+
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      {particles.map(p => (
-        <span
-          key={p.key}
-          style={{
-            width: p.size,
-            height: p.size,
-            left: `${p.x}%`,
-            top: `${p.y}%`,
-            animationDelay: `${p.delay}s`,
-            animationDuration: `${p.duration}s`
-          }}
-          className="absolute rounded-full bg-gradient-to-br from-indigo-300/10 via-violet-300/10 to-rose-300/10 blur-2xl animate-bokeh" />
-      ))}
-    </div>
-  );
-}
-
-function FloatingShapes() {
-  const shapes = useMemo(() => [
-    { className: 'rounded-[32%] from-indigo-500/30 to-violet-500/30', size: 420, x: -10, y: -20, rotate: 25 },
-    { className: 'rounded-full from-rose-500/30 to-violet-500/30', size: 360, x: 60, y: -15, rotate: -15 },
-    { className: 'rounded-[40%] from-indigo-500/30 to-rose-500/30', size: 520, x: 20, y: 55, rotate: 0 },
-  ], []);
-  return (
-    <div className="pointer-events-none absolute inset-0">
-      {shapes.map((s, i) => (
+      {stars.map(s => (
         <motion.div
-          key={i}
-          initial={{ opacity: 0, scale: .8 }}
-          animate={{ opacity: .55, scale: 1 }}
-          transition={{ duration: 2.4, delay: i * .15 }}
+          key={s.key}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, s.opacity, 0] }}
+          transition={{
+            duration: s.duration,
+            delay: s.delay,
+            repeat: Infinity,
+            ease: 'easeInOut'
+          }}
           style={{
             width: s.size,
             height: s.size,
             left: `${s.x}%`,
             top: `${s.y}%`,
           }}
-          className={`absolute bg-gradient-to-br ${s.className} blur-3xl animate-float-slow`}>
-          <div className="absolute inset-0 opacity-30 mix-blend-overlay bg-[radial-gradient(circle_at_30%_30%,white,transparent_60%)]" />
-        </motion.div>
+          className="absolute rounded-full bg-amber-200 shadow-[0_0_4px_rgba(251,191,36,0.8)]"
+        />
+      ))}
+    </div>
+  );
+}
+
+function NebulaCloud() {
+  const nebulae = useMemo(() => [
+    { color: 'from-orange-400/20 via-amber-500/15 to-yellow-600/10', size: 600, x: 15, y: 10, blur: 'blur-3xl' },
+    { color: 'from-amber-500/15 via-orange-400/10 to-red-500/10', size: 500, x: 70, y: 20, blur: 'blur-[100px]' },
+    { color: 'from-red-500/20 via-orange-500/15 to-amber-600/10', size: 550, x: 35, y: 65, blur: 'blur-3xl' },
+    { color: 'from-yellow-400/15 via-amber-500/10 to-orange-500/10', size: 450, x: -5, y: 75, blur: 'blur-[100px]' },
+    { color: 'from-orange-400/10 via-red-500/15 to-amber-500/10', size: 520, x: 80, y: 70, blur: 'blur-3xl' },
+    { color: 'from-amber-400/10 via-orange-500/10 to-yellow-400/15', size: 480, x: 50, y: 40, blur: 'blur-[120px]' },
+  ], []);
+
+  return (
+    <div className="pointer-events-none absolute inset-0">
+      {nebulae.map((n, i) => (
+        <motion.div
+          key={i}
+          initial={{ opacity: 0, scale: 0.8, rotate: 0 }}
+          animate={{
+            opacity: [0.4, 0.6, 0.4],
+            scale: [0.95, 1.05, 0.95],
+            rotate: [0, 5, 0]
+          }}
+          transition={{
+            duration: 20 + i * 3,
+            repeat: Infinity,
+            ease: 'easeInOut',
+            delay: i * 1.5
+          }}
+          style={{
+            width: n.size,
+            height: n.size,
+            left: `${n.x}%`,
+            top: `${n.y}%`,
+          }}
+          className={`absolute bg-gradient-to-br ${n.color} ${n.blur} rounded-full`}
+        />
       ))}
     </div>
   );
 }
 
 export function AuroraBackground() {
-  useEffect(() => {
-    // Could mount dynamic logic later (e.g., theme toggle) – placeholder
-  }, []);
-
   return (
-    <div className="fixed inset-0 -z-10 overflow-hidden">
-      {/* Base aurora gradient layers */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,#6366f1_0%,transparent_60%),radial-gradient(circle_at_80%_30%,#8b5cf6_0%,transparent_55%),radial-gradient(circle_at_30%_80%,#ec4899_0%,transparent_60%)] opacity-[0.35]" />
-      <FloatingShapes />
-      <BokehParticles />
-      {/* Soft vignette */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_60%,rgba(0,0,0,0.15))]" />
+    <div className="fixed inset-0 -z-10 overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
+      {/* Warm food-inspired base */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(251,146,60,0.15),transparent_50%),radial-gradient(ellipse_at_bottom_left,rgba(245,158,11,0.12),transparent_50%),radial-gradient(ellipse_at_bottom_right,rgba(239,68,68,0.10),transparent_50%)]" />
+      
+      {/* Nebula clouds */}
+      <NebulaCloud />
+      
+      {/* Twinkling stars */}
+      <StarField />
+      
+      {/* Subtle grain texture for depth */}
+      <div className="absolute inset-0 opacity-[0.015] mix-blend-soft-light">
+        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIj48ZmlsdGVyIGlkPSJhIj48ZmVUdXJidWxlbmNlIGJhc2VGcmVxdWVuY3k9Ii43NSIgc3RpdGNoVGlsZXM9InN0aXRjaCIgdHlwZT0iZnJhY3RhbE5vaXNlIi8+PGZlQ29sb3JNYXRyaXggdHlwZT0ic2F0dXJhdGUiIHZhbHVlcz0iMCIvPjwvZmlsdGVyPjxwYXRoIGQ9Ik0wIDBoMzAwdjMwMEgweiIgZmlsdGVyPSJ1cmwoI2EpIiBvcGFjaXR5PSIuMDUiLz48L3N2Zz4=')]" />
+      </div>
+      
+      {/* Vignette */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_40%,rgba(0,0,0,0.4)_100%)]" />
     </div>
   );
 }
