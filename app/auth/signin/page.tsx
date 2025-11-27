@@ -18,6 +18,27 @@ export default function SignInPage() {
     password: '',
   });
 
+  const handleSignInWithGoogle = async () => {
+    try {
+      setError(null);
+      setLoading(true);
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : undefined,
+        },
+      });
+      if (error) {
+        setError(error.message);
+        setLoading(false);
+      }
+      // On success, browser navigates to Google, then back to redirectTo
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to start Google sign-in');
+      setLoading(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -77,6 +98,17 @@ export default function SignInPage() {
             <CardTitle className="text-lg font-medium text-gray-800">Access Account</CardTitle>
           </CardHeader>
           <CardContent className="pt-6">
+            {/* OAuth first */}
+            <div className="space-y-3 mb-6">
+              <Button type="button" onClick={handleSignInWithGoogle} disabled={loading} variant="outline" className="w-full h-11 bg-white/70 backdrop-blur hover:bg-white">
+                <span className="mr-2 inline-flex h-4 w-4 items-center justify-center">🟠</span>
+                Continue with Google
+              </Button>
+              <div className="relative text-center">
+                <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t border-orange-200" aria-hidden="true" />
+                <span className="relative bg-white/70 px-3 text-[10px] text-gray-500">or sign in with email</span>
+              </div>
+            </div>
             <form onSubmit={handleSubmit} className="space-y-6">
               {error && (
                 <div className="rounded-lg bg-red-50 border border-red-200 p-4">
